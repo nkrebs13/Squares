@@ -83,7 +83,7 @@ For reviewers, the fastest path is:
 ```bash
 git clone https://github.com/nkrebs13/Squares.git
 cd Squares
-npm install
+npm ci                        # not npm install: under Node 22 it rewrites package-lock.json
 cp .env.example .env.local
 # Edit .env.local: set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
 npm run dev                   # http://localhost:5173
