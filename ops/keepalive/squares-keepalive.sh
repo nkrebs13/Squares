@@ -4,7 +4,8 @@
 # Management API, and restores the project if it is paused. One log line per run:
 #   OK status=ACTIVE_HEALTHY rest=200      or      FAIL status=<s> rest=<code> ...
 # Config: ~/.config/squares-keepalive/env (written by install.sh; SQUARES_REF, SQUARES_ANON_KEY).
-# The Management API token is read from the Supabase CLI's keychain item, never stored here.
+# The Management API token is SUPABASE_PERSONAL_ACCESS_TOKEN (the job runs under `with-secrets fleet`),
+# else SUPABASE_ACCESS_TOKEN, else the Supabase CLI's keychain item; it is never stored here.
 set -uo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 
@@ -26,7 +27,7 @@ fail() {
 ref="${SQUARES_REF:-}" anon="${SQUARES_ANON_KEY:-}"
 [ -n "$ref" ] && [ -n "$anon" ] || fail "config missing or incomplete: $CONF (rerun ops/keepalive/install.sh)"
 
-token="${SUPABASE_ACCESS_TOKEN:-$(security find-generic-password -s 'Supabase CLI' -w 2>/dev/null || true)}"
+token="${SUPABASE_PERSONAL_ACCESS_TOKEN:-${SUPABASE_ACCESS_TOKEN:-$(security find-generic-password -s 'Supabase CLI' -w 2>/dev/null || true)}}"
 token="${token#go-keyring-base64:}"
 case "$token" in sbp_*) ;; ?*) token="$(printf '%s' "$token" | base64 -d 2>/dev/null || true)" ;; esac
 
@@ -72,7 +73,7 @@ if [ "$rest" = "200" ]; then
   case "$status" in
     ACTIVE_HEALTHY) say "OK status=$status rest=$rest$restored"; exit 0 ;;
     NO_TOKEN|TOKEN_INVALID)
-      say "OK status=$status rest=200 (auto-restore off: put a token for the project's Supabase account in the 'Supabase CLI' keychain item, e.g. supabase login)"
+      say "OK status=$status rest=200 (auto-restore off: run the job under with-secrets fleet so SUPABASE_PERSONAL_ACCESS_TOKEN is set)"
       exit 0 ;;
   esac
 fi
